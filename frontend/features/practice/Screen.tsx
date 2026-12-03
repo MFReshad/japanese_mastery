@@ -33,6 +33,7 @@ function PracticeContent() {
   const [chapterIds, setChapterIds] = useState<string[]>(() => params.getAll("chapter_id"));
   const [conditions, setConditions] = useState<string[]>(() => params.getAll("condition"));
   const sourceEntryId = params.get("source_entry_id");
+  const requestedSessionId = params.get("session_id");
   const [count, setCount] = useState(sourceEntryId ? "1" : chapterIds.length ? "All" : "10");
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -63,11 +64,18 @@ function PracticeContent() {
     let active = true;
     try {
       const saved = JSON.parse(sessionStorage.getItem(activeKey) || "null");
-      if (saved?.version === 1 && Number.isInteger(saved.sessionId) && saved.sessionId > 0) {
+      const linkedSessionId = requestedSessionId === null ? null : Number(requestedSessionId);
+      if (linkedSessionId !== null && (!Number.isInteger(linkedSessionId) || linkedSessionId <= 0)) {
+        setError("Invalid practice session link.");
+      }
+      const savedSessionId = saved?.version === 1 && Number.isInteger(saved.sessionId) && saved.sessionId > 0 ? saved.sessionId : null;
+      const resumeSessionId = linkedSessionId !== null && Number.isInteger(linkedSessionId) && linkedSessionId > 0 ? linkedSessionId : requestedSessionId === null ? savedSessionId : null;
+      if (resumeSessionId) {
         setBusy(true); requestInFlight.current = true;
-        resumePractice(saved.sessionId)
+        resumePractice(resumeSessionId)
           .then(async (session) => {
             if (!active) return;
+            sessionStorage.setItem(activeKey, JSON.stringify({version: 1, sessionId: session.session_id}));
             const queued = queuedIds();
             const next = session.questions.findIndex(question => !question.answered && !queued.has(question.question_id));
             const position = next < 0 ? session.questions.length : next;
@@ -85,7 +93,7 @@ function PracticeContent() {
     const online = () => { void drainQueue(); };
     window.addEventListener("online", online);
     return () => { active = false; unsubscribe(); window.removeEventListener("online", online); };
-  }, []);
+  }, [requestedSessionId]);
   const currentQuestion = questions[index];
   const shown = reveal?.questionId === currentQuestion?.question_id;
   const sessionActive = sessionId !== null && Boolean(currentQuestion);

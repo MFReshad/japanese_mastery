@@ -66,6 +66,7 @@ export function PracticeHistory() {
 function HistoryRows({session, open, detail, loading, toggle}: {session: PracticeHistorySession; open: boolean; detail?: PracticeHistoryDetail; loading: boolean; toggle: () => void}) {
   const answered = session.correct_count + session.wrong_count;
   const status = session.completed_at ? "Completed" : answered ? "In progress" : "Not started";
+  const canContinue = !session.completed_at && answered < session.total_questions;
   return <>
     <tr tabIndex={0} aria-expanded={open} onClick={toggle} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } }} className="cursor-pointer border-t border-stone-100 hover:bg-stone-50 focus:bg-stone-50 focus:outline-none">
       <td className="px-4 py-4 font-medium">{formatDate(session.started_at)}</td>
@@ -73,7 +74,7 @@ function HistoryRows({session, open, detail, loading, toggle}: {session: Practic
       <td className="px-4 py-4">{answered}/{session.total_questions}</td>
       <td className="px-4 py-4 font-semibold text-moss">{session.correct_count}</td>
       <td className="px-4 py-4 font-semibold text-persimmon">{session.wrong_count}</td>
-      <td className="px-4 py-4"><span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold">{status}</span></td>
+      <td className="px-4 py-4"><div className="flex flex-col items-start gap-2"><span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold">{status}</span>{canContinue && <Link href={`/practice?session_id=${session.session_id}`} onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-ink px-3 text-xs font-semibold text-white transition hover:bg-moss focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2">Continue <span aria-hidden="true">→</span></Link>}</div></td>
     </tr>
     {open && <tr><td colSpan={6} className="border-t border-stone-200 bg-stone-50 p-4 sm:p-5">{loading ? <LoadingState label="Loading session details" className="h-40 animate-pulse rounded-xl bg-stone-100" /> : detail ? <SessionDetail detail={detail} /> : null}</td></tr>}
   </>;

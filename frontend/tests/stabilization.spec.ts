@@ -77,6 +77,24 @@ test("practice history shows setup results details filters and study link", asyn
   await expect(page.getByText("No questions match these filters.")).toBeVisible();
 });
 
+test("unfinished practice can continue from history in another browser", async ({ page, request }) => {
+  const { book, chapters } = await seed(request);
+  await page.goto(`/practice?practice_type=vocabulary&book_id=${book.id}&chapter_id=${chapters[1].id}`);
+  await page.getByRole("button", {name: "Start", exact: true}).click();
+  await page.getByRole("button", {name: "Show answer"}).click();
+  await page.getByRole("button", {name: "Correct", exact: true}).click();
+  await expect(page.getByText("2 / 2")).toBeVisible();
+
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/progress");
+  await page.getByRole("button", {name: "History", exact: true}).click();
+  const sessionRow = page.locator("tbody > tr").first();
+  await expect(sessionRow).toContainText("1/2");
+  await sessionRow.getByRole("link", {name: "Continue practice"}).click();
+  await expect(page).toHaveURL(/\/practice\?session_id=\d+$/);
+  await expect(page.getByText("2 / 2")).toBeVisible();
+});
+
 test("queued answer recovers after network failure and reload", async ({ page, request }) => {
   const { sources } = await seed(request);
   await page.goto(`/practice?practice_type=vocabulary&source_entry_id=${sources[0].id}`);
